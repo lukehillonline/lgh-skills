@@ -17,6 +17,10 @@ Follow this flow in order. Every extra message and tool result costs tokens, so 
 - **No shortcuts.** Never skip or reorder steps, and never improvise a different approach. If a step can't be followed as written, stop and tell the user why.
 - **Fetch once, fetch small.** Reuse the `cloudId`, the `accountId` and every list you already fetched in this run. Pass `responseFields` to `executeRead`, and `fields` to `searchJiraIssuesUsingJql`. This skill names every operation it needs: use `discover` only if one is rejected as unknown.
 - **Pick the Jira site once.** Before the first Jira call, if the user gave a Jira URL, use its hostname as the `cloudId`. Otherwise call `getAccessibleAtlassianResources` and keep the resources whose `products` include `jira`. If one remains, use its `cloudId`. If several remain, ask with AskUserQuestion which site to use, naming each `url`. If none remain, tell the user this account has no Jira access and go to **0A**. Never guess the site.
+- **Mention tickets as inline cards.** In every description or comment you send to Jira, each mention of another Jira ticket must be an inline card, so Jira shows its title and status. Markdown can't do this. If the text mentions no ticket, send it as Markdown. If it mentions any, convert the whole text to HTML and pass `contentFormat: "html"`:
+  - Replace each mention, whether a bare key, a URL or a Markdown link, with `<a href="https://<site hostname>/browse/<KEY>" data-card-appearance="inline"></a>`. Leave the tag empty: a card shows no link text.
+  - Take `<site hostname>` from the picked Jira site's `url`, never from a UUID `cloudId`. A ticket the user linked on another site keeps its own URL.
+  - Use standard tags for the rest (`<h2>`, `<p>`, `<ul>`, `<ol>`, `<li>`), keep the wording unchanged, and give other links normal link text. Escape `&`, `<` and `>` in text, but not the tags.
 
 ## 0. Preconditions
 
@@ -92,8 +96,8 @@ Runs as soon as a ticket key is known, before anything else happens with it.
 
 **Writes.** Make these in one message:
 
-- If the user said yes to Assign, `editJiraIssue` with `fields: { "assignee": { "accountId": "<id>" } }`.
-- If the user picked a column, `transitionJiraIssue` with its `transitionId`. If it fails, retry it once now the assign has finished, because some workflows only let the assignee move a ticket.
+- If the user said yes to Assign, `editJiraIssue` with `assignee: { "id": "<accountId>" }`.
+- If the user picked a column, `transitionJiraIssue` with `transition: { "id": "<transition ID>" }`. If it fails, retry it once now the assign has finished, because some workflows only let the assignee move a ticket.
 
 Then branch:
 

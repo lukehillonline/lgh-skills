@@ -99,19 +99,19 @@ If the reply has links and a "yes", add the links and create the ticket. If it h
 
 ## Create the ticket
 
-Call `createJiraIssue` with the description as Markdown (its default `contentFormat`). Pass these, leaving out any the user didn't pick:
+Call `createJiraIssue` with the confirmed description, following **Mention tickets as inline cards** in `SKILL.md` for its format. Pass these, leaving out any the user didn't pick:
 
 - the epic key in `parent`
-- the component in `additional_fields: { "components": [{ "name": "<component>" }] }`
-- the user's `accountId` in `assignee`, unless the planner is `none` or the user said no
-- the numeric sprint ID as a string in `assignToSprint` (e.g. `"375"`)
-- each required field in `additional_fields` under its `fieldId`, shaped by its `schema.type`: `{ "id": "<id>" }` for a picked value, an array of those for `array`, and the plain value for `string` or `number`
+- the component as an entry in the `fields` list: `{ "id": "components", "value": [{ "id": "<component ID>" }] }`
+- the user in `assignee: { "id": "<accountId>" }`, unless the planner is `none` or the user said no
+- the sprint in `sprint: { "id": "<sprint ID>" }`, with the numeric ID as a string (e.g. `"375"`)
+- each required field as its own entry in the same `fields` list: `{ "id": "<fieldId>", "value": <value> }`, with the value shaped by its `schema.type`: `{ "id": "<id>" }` for a picked value, an array of those for `array`, and the plain value for `string` or `number`
 
-Never pass the sprint name or `"active"`. Any sprint the user picked, active or future, goes in `assignToSprint` by ID, whatever its name. Leave out `assignToSprint` only when the user picked `No sprint (board backlog)`.
+Never pass the sprint's `name` or `state`. Any sprint the user picked, active or future, goes in `sprint` by ID, whatever its name. Leave out `sprint` only when the user picked `No sprint (board backlog)`.
 
 The ticket is created even when the sprint assignment fails, so never create it again. If a sprint was picked and the response doesn't show `sprintAssignment.assigned: true`:
 
-1. Call `transitionJiraIssue` with only `issueIdOrKey` and `sprintId` (a number, not a string).
+1. Call `transitionJiraIssue` with only `cloudId`, `issueIdOrKey` and `sprint: { "id": "<sprint ID>" }` (a string).
 2. Confirm it with `searchJiraIssuesUsingJql` using `key = <KEY> AND sprint = <sprint ID>` and `fields: ["summary"]`. If that returns nothing, retry step 1 once and check again. If it still fails, tell the user the ticket is not in the sprint and give them the error.
 
 Report the new key and its link back to the user, and use that key from here on. Go to **6**, or **5A** if the planner is `none`.
